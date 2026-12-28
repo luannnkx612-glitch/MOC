@@ -6,8 +6,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: unzip -o MasterOfCity.zip
+      - name: human voices
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          for n in scream ugh yell pain punch slam; do
+            for f in $n.mp3 $n.m4a $n.wav $n.ogg $n.aac; do
+              if [ -f "$f" ]; then
+                ffmpeg -y -i "$f" -af "silenceremove=start_periods=1:start_threshold=-35dB,dynaudnorm" -t 1 -ac 1 -ar 16000 -c:a pcm_u8 res/$n.wav
+              fi
+            done
+          done
       - run: docker run --rm -v "$PWD":/src -u $(id -u):$(id -g) ghcr.io/stephane-d/sgdk:latest
+      - run: python3 fixrom.py
       - uses: actions/upload-artifact@v4
         with:
           name: MasterOfCity-ROM
-          path: out/rom.bin
+          path: out/MasterOfCity.bin
